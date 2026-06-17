@@ -1,5 +1,7 @@
 # Irodori OpenAI TTS Server
 
+[🇯🇵 日本語](./README.ja.md)
+
 OpenAI Text-to-Speech API compatible server for [Irodori-TTS](https://github.com/Aratako/Irodori-TTS).
 
 This server targets the [Irodori-TTS 500M v3 base model](https://huggingface.co/Aratako/Irodori-TTS-500M-v3). It supports reference-audio voice cloning, OpenAI-style response formats, and automatic long text chunking.
@@ -30,6 +32,54 @@ For Docker:
 - ROCm-capable Docker host for AMD GPU inference
 
 A CUDA or ROCm GPU is recommended for practical inference.
+
+## Lite Mode (INT4 Quantization)
+
+This server supports `Irodori-TTS-Lite`, which enables 4-bit (INT4) quantized inference for the Diffusion Transformer (DiT) model and DACVAE codec. This significantly reduces VRAM usage to **less than 1 GB**, making it suitable for low-resource environments.
+
+### Installation for Lite Mode
+
+To use Lite Mode, you need to install the optional `lite` dependencies:
+
+```bash
+uv sync --extra cu128 --extra lite
+```
+
+#### Windows Note
+Since official Triton wheels are not provided for Windows, we have configured the `lite` optional dependency to install `triton-windows<3.7` on Windows systems. It is not installed by default and will only be included when you explicitly request the `lite` extra.
+
+Therefore, you can simply run:
+```bash
+uv sync --extra cu128 --extra lite
+```
+and `uv` will handle the Triton-Windows installation on Windows automatically.
+
+*Note: Triton (which is required for Lite Mode) is currently only supported on GPU environments. CPU-only environment is not supported for Lite Mode.*
+
+### Configuration
+
+You can enable and configure Lite Mode using the following environment variables in your `.env` file:
+
+```env
+# Enable Lite Mode (Default: false)
+IRODORI_LITE=true
+
+# Force fp16 precision for inference (Recommended, Default: true)
+# Required due to shape check limitations in the Triton kernel.
+IRODORI_LITE_FORCE_FP16=true
+
+# Use Triton fused kernel (Default: true)
+IRODORI_LITE_USE_FUSED=true
+
+# Quantize the DACVAE codec to 4-bit (Default: false)
+# Enable this to further reduce VRAM (saves ~500 MB, but slightly increases latency).
+IRODORI_LITE_CODEC_INT4=false
+
+# Checkpoint path for the quantized DiT weights (Default: hf://kizuna-intelligence/Irodori-TTS-Lite-int4/dit_int4.safetensors)
+IRODORI_LITE_CHECKPOINT=hf://kizuna-intelligence/Irodori-TTS-Lite-int4/dit_int4.safetensors
+```
+
+When `IRODORI_LITE=true` is set, the server will automatically download the 4-bit quantized weights from Hugging Face on the first speech request (unless you specify a local path in `IRODORI_LITE_CHECKPOINT`).
 
 ## Installation
 

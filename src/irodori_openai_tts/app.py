@@ -12,6 +12,14 @@ from functools import partial
 from typing import Any, Literal
 
 import torch
+
+# PyTorch 2.6+ の weights_only=True デフォルト化によるモデルロード失敗を回避するためのパッチ
+_orig_torch_load = torch.load
+def _patched_torch_load(*args, **kwargs):
+    if "weights_only" not in kwargs:
+        kwargs["weights_only"] = False
+    return _orig_torch_load(*args, **kwargs)
+torch.load = _patched_torch_load
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -187,6 +195,16 @@ def health() -> dict[str, Any]:
             "chunking_enabled": settings.default_chunking_enabled,
             "chunk_min_chars": settings.default_chunk_min_chars,
             "first_sentence_chunk_min_chars": settings.default_first_sentence_chunk_min_chars,
+        },
+
+        # liteオプションは /v1/models エンドポイントのモデル情報には含めず、ここでまとめて返す
+        "lite": {
+            "enabled": settings.lite,
+            "use_fused": settings.lite_use_fused,
+            "force_fp16": settings.lite_force_fp16,
+            "codec_int4": settings.lite_codec_int4,
+            "codec_int4_groupsize": settings.lite_codec_int4_groupsize,
+            "checkpoint": settings.lite_checkpoint,
         },
     }
 

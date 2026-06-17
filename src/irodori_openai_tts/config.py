@@ -24,6 +24,17 @@ class Settings(BaseSettings):
     codec_repo: str = "Aratako/Semantic-DACVAE-Japanese-32dim"
     model_name: str = "irodori-tts"
 
+    # Irodori-TTS-Lite (軽量化モデル) 向け設定
+    lite: bool = False  # Liteモードの有効化フラグ
+    lite_force_fp16: bool = True  # FP16精度の強制使用
+    lite_use_fused: bool = True  # Fused演算の有効化
+    lite_checkpoint: str = "hf://kizuna-intelligence/Irodori-TTS-Lite-int4/dit_int4.safetensors"  # Liteモデルのチェックポイント
+    lite_codec_repo: str = "kizuna-intelligence/Irodori-TTS-Lite-int4"  # Lite用コーデックのリポジトリ
+    lite_codec_filename: str = "dacvae_int4.safetensors"  # Lite用コーデックのファイル名
+    lite_duration_donor: str | None = None  # デュレーション情報のドナーモデルパス（未指定時はv3モデルから自動取得）
+    lite_codec_int4: bool = False  # コーデックのINT4量子化の有効化
+    lite_codec_int4_groupsize: int = 32  # コーデックINT4量子化のグループサイズ
+
     model_device: str = "auto"
     codec_device: str = "auto"
     model_precision: str = "fp32"
